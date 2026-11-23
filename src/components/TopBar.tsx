@@ -12,16 +12,40 @@ const VIEWS: { id: View; label: string; icon: typeof Code2 }[] = [
   { id: 'roadmap', label: 'Roadmap', icon: MapIcon },
 ];
 
+// The stopwatch is saved in this browser: a running timer keeps counting
+// across a reload (it stores when it started), a paused one keeps its time.
+const TIMER_KEY = 'scratchpad.timer';
+type TimerState = { on: true; since: number } | { on: false; ms: number };
+function loadTimer(): TimerState {
+  try {
+    const t = JSON.parse(localStorage.getItem(TIMER_KEY) || 'null');
+    if (t?.on === true && typeof t.since === 'number') return t;
+    if (t?.on === false && typeof t.ms === 'number') return t;
+  } catch {
+    /* fall through */
+  }
+  return { on: false, ms: 0 };
+}
+
 function Timer() {
-  const [ms, setMs] = useState(0);
-  const [on, setOn] = useState(false);
-  const base = useRef(0);
+  const [state, setState] = useState<TimerState>(loadTimer);
+  const [, tick] = useState(0);
+  const on = state.on;
+  const ms = state.on ? Date.now() - state.since : state.ms;
+  const save = (t: TimerState) => {
+    setState(t);
+    try {
+      localStorage.setItem(TIMER_KEY, JSON.stringify(t));
+    } catch {
+      /* storage unavailable: the timer still works until reload */
+    }
+  };
+  const setOn = (run: boolean) => save(run ? { on: true, since: Date.now() - ms } : { on: false, ms });
+  const reset = () => save({ on: false, ms: 0 });
   useEffect(() => {
     if (!on) return;
-    base.current = Date.now() - ms;
-    const t = setInterval(() => setMs(Date.now() - base.current), 250);
+    const t = setInterval(() => tick((n) => n + 1), 250);
     return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on]);
   const total = Math.floor(ms / 1000);
   const text = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
@@ -31,7 +55,7 @@ function Timer() {
         {on ? <Pause size={14} /> : <Play size={14} />}
       </button>
       <span className={on ? 'timer-on' : ''}>{text}</span>
-      <button className="icon-btn" onClick={() => { setOn(false); setMs(0); }} aria-label="Reset timer">
+      <button className="icon-btn" onClick={reset} aria-label="Reset timer">
         <RotateCcw size={13} />
       </button>
     </div>
