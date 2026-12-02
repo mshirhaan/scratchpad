@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronRight, ExternalLink, Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Code2, Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { slugify } from '../data/problems';
 import { SCRATCH_ID, useStore } from '../store';
@@ -234,27 +234,35 @@ export default function Roadmap() {
               </button>
               {isOpen &&
                 list.map((p) => (
-                  <div className={`prow${p.id === activeId ? ' current' : ''}${p.added ? ' added' : ''}`} key={p.id}>
+                  <div
+                    className={`prow${p.id === activeId ? ' current' : ''}${p.added ? ' added' : ''}`}
+                    key={p.id}
+                    // Clicking anywhere on the row opens the question on LeetCode
+                    // (questions without a link open in Scratchpad instead).
+                    onClick={() => (p.url ? window.open(p.url, '_blank', 'noopener') : void s.openWorkspace(p.id))}
+                    title={p.url ? 'Open on LeetCode' : 'Open in Scratchpad'}
+                  >
                     <button
                       className={`check ${p.status}`}
-                      onClick={() => s.setStatus(p.id, NEXT[p.status])}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        s.setStatus(p.id, NEXT[p.status]);
+                      }}
                       title={p.status === 'solved' ? 'Solved. Click to undo' : p.status === 'attempted' ? 'In progress. Click to mark solved' : 'Mark solved'}
                       aria-label={`Mark ${p.title} ${p.status === 'solved' ? 'not solved' : 'solved'}`}
                     >
                       {p.status === 'solved' && <Check size={13} strokeWidth={3} />}
                     </button>
-                    <button className="ptitle" onClick={() => void s.openWorkspace(p.id)}>
+                    <span className="ptitle">
                       {p.number ? <span className="pnum">{p.number}.</span> : null} {p.title}
-                    </button>
+                    </span>
                     {p.added && <span className="added-tag" title="Not in your original list: added to fill a gap in the plan">added</span>}
                     {p.status === 'attempted' && <span className="tag">in progress</span>}
                     <span className={`diff diff-${p.difficulty.toLowerCase()}`}>{p.difficulty}</span>
-                    <span className="prow-actions">
-                      {p.url && (
-                        <a className="icon-btn" href={p.url} target="_blank" rel="noreferrer" title="Open on LeetCode">
-                          <ExternalLink size={14} />
-                        </a>
-                      )}
+                    <span className="prow-actions" onClick={(e) => e.stopPropagation()}>
+                      <button className="icon-btn" onClick={() => void s.openWorkspace(p.id)} title="Open in Scratchpad (code, drawing, notes)">
+                        <Code2 size={14} />
+                      </button>
                       <button className="icon-btn" onClick={() => setDialog({ problem: p })} title="Edit"><Pencil size={14} /></button>
                       <button
                         className="icon-btn"

@@ -48,7 +48,9 @@ function Timer() {
     return () => clearInterval(t);
   }, [on]);
   const total = Math.floor(ms / 1000);
-  const text = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  // mm:ss, or h:mm:ss once past an hour.
+  const text = total >= 3600 ? `${Math.floor(total / 3600)}:${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}` : `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
   return (
     <div className="timer" title="Stopwatch for timing a solve">
       <button className="icon-btn" onClick={() => setOn(!on)} aria-label={on ? 'Pause timer' : 'Start timer'}>
@@ -127,7 +129,7 @@ export default function TopBar({ openDialog }: { openDialog: (d: DialogName) => 
               onClick={() => useStore.getState().setStatus(problem.id, problem.status === 'solved' ? 'attempted' : 'solved')}
             >
               <Check size={14} />
-              {problem.status === 'solved' ? 'Solved' : 'Mark solved'}
+              <span className="solve-label">{problem.status === 'solved' ? 'Solved' : 'Mark solved'}</span>
             </button>
           </>
         )}
